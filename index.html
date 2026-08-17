@@ -431,7 +431,10 @@
         0 9px 14px rgba(0, 0, 0, .4),
         inset 0 2px 2px rgba(255, 255, 255, .5),
         0 0 30px rgba(61, 111, 224, 0.5);
-      transition: transform .06s, box-shadow .06s
+      transition: transform .06s, box-shadow .06s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .btn-round:active {
@@ -443,6 +446,13 @@
       width: 44px;
       height: 44px;
       font-size: 18px
+    }
+
+    .btn-round svg {
+      width: 28px;
+      height: 28px;
+      fill: #fff;
+      pointer-events: none;
     }
 
     .menu-row {
@@ -1198,7 +1208,8 @@
     <div class="best-card">🏆 Best Score <b id="menuBest">0</b></div>
     <button id="btnPlay" class="btn-big">PLAY</button>
     <div class="menu-row">
-      <button id="btnSound" class="btn-round">🔊</button>
+      <button id="btnSound" class="btn-round"></button>
+      <button id="btnSettings" class="btn-round"></button>
       <button id="btnHelp" class="btn-round">?</button>
     </div>
     <p class="footer">v2.0 • Made by Wahyu Yuhono</p>
@@ -1206,7 +1217,7 @@
 
   <div id="game" class="screen">
     <header class="game-header">
-      <button id="btnBack" class="btn-round small">←</button>
+      <button id="btnPause" class="btn-round small">⏸</button>
       <div class="game-title">BLOCK BLAST</div>
       <div class="scores">
         <div id="scoreBox" class="score-box">Score<b id="score">0</b></div>
@@ -1222,6 +1233,24 @@
     </div>
     <p id="hint" class="hint">Seret blok ke kotak untuk bermain!</p>
     <div id="tray"></div>
+  </div>
+
+  <div id="pauseModal" class="modal">
+    <div class="panel">
+      <h2>Pause</h2>
+      <button id="btnResume" class="btn-mid btn-green">Lanjutkan</button>
+      <button id="btnRestart" class="btn-mid btn-blue">Mulai Ulang</button>
+      <button id="btnQuit" class="btn-mid btn-blue">Menu Utama</button>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal">
+    <div class="panel">
+      <h2>Pengaturan</h2>
+      <p class="help-text">Kelola preferensi game kamu di sini.</p>
+      <button id="btnSoundToggle" class="btn-mid btn-green">🔊 Suara: ON</button>
+      <button id="btnSettingsClose" class="btn-mid btn-blue">Tutup</button>
+    </div>
   </div>
 
   <div id="helpModal" class="modal">
@@ -1257,6 +1286,10 @@
       let grid, score, tray, gameActive = false, busy = false, newBestFlag = false;
       let best = +(localStorage.getItem('bb_best') || 0);
       let soundOn = localStorage.getItem('bb_sound') !== '0';
+
+      const iconSoundOn = '<svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M14 7.97v8.06c1.48-.74 2.5-2.26 2.5-4.03S15.48 8.71 14 7.97z" opacity="0.8"/><path d="M16.5 4.5v1.6c2.33.85 4 3.08 4 5.9s-1.67 5.05-4 5.9v1.6c3.2-.9 5.5-3.8 5.5-7.5s-2.3-6.6-5.5-7.5z" opacity="0.5"/></svg>';
+      const iconSoundOff = '<svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/><path d="M19 5.5L5.5 19l-1-1L18 4.5z" opacity="0.7"/></svg>';
+      const iconSettings = '<svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,6.06,7.63,6.44L5.24,5.48c-0.22-0.08-0.47,0-0.59,0.22L2.74,9.02 c-0.12,0.22-0.07,0.47,0.12,0.61l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.04,0.24,0.23,0.41,0.47,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>';
 
       // Combo State
       let comboTier = 0;       // 0, 2, 3, 4, 5
@@ -2000,20 +2033,74 @@
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
         $(id).classList.add('active');
       }
+      
       $('#btnPlay').onclick = () => { sndClick(); newGame(); show('#game'); };
-      $('#btnBack').onclick = () => { sndClick(); gameActive = false; document.body.dataset.combo = "0"; if (synth) synth.cancel(); show('#menu'); };
+      
+      $('#btnPause').onclick = () => {
+        if (!gameActive || busy || drag) return; // Cegah pause saat sedang drag atau animasi
+        sndClick();
+        pauseGame();
+      };
+      
+      function pauseGame() {
+        gameActive = false; // Hentikan interaksi drag&drop
+        clearTimeout(comboTimer); // Hentikan timer combo
+        if (synth) synth.cancel(); // Hentikan suara TTS
+        $('#pauseModal').classList.add('active');
+      }
+      
+      $('#btnResume').onclick = () => {
+        sndClick();
+        $('#pauseModal').classList.remove('active');
+        gameActive = true;
+        // Lanjutkan combo timer jika sebelumnya ada combo
+        if (comboTier >= 2) resetComboTimer();
+      };
+      
+      $('#btnRestart').onclick = () => {
+        sndClick();
+        $('#pauseModal').classList.remove('active');
+        newGame();
+      };
+      
+      $('#btnQuit').onclick = () => {
+        sndClick();
+        $('#pauseModal').classList.remove('active');
+        document.body.dataset.combo = "0";
+        $('#comboMeter').textContent = '';
+        $('#comboRing').style.animation = 'none';
+        show('#menu');
+      };
+
       $('#btnRetry').onclick = () => { sndClick(); $('#gameover').classList.remove('active'); newGame(); };
       $('#btnMenu').onclick = () => { sndClick(); $('#gameover').classList.remove('active'); show('#menu'); };
       $('#btnHelp').onclick = () => { sndClick(); $('#helpModal').classList.add('active'); };
       $('#btnHelpClose').onclick = () => { sndClick(); $('#helpModal').classList.remove('active'); };
+      
+      $('#btnSettings').onclick = () => { sndClick(); $('#settingsModal').classList.add('active'); };
+      $('#btnSettingsClose').onclick = () => { sndClick(); $('#settingsModal').classList.remove('active'); };
+      
       $('#btnSound').onclick = function () {
         soundOn = !soundOn;
         localStorage.setItem('bb_sound', soundOn ? '1' : '0');
-        this.textContent = soundOn ? '🔊' : '🔇';
+        this.innerHTML = soundOn ? iconSoundOn : iconSoundOff;
+        $('#btnSoundToggle').textContent = soundOn ? '🔊 Suara: ON' : '🔇 Suara: OFF';
         if (soundOn) sndClick();
         if (!soundOn && synth) synth.cancel();
       };
-      $('#btnSound').textContent = soundOn ? '🔊' : '🔇';
+      
+      $('#btnSoundToggle').onclick = function() {
+        soundOn = !soundOn;
+        localStorage.setItem('bb_sound', soundOn ? '1' : '0');
+        this.textContent = soundOn ? '🔊 Suara: ON' : '🔇 Suara: OFF';
+        $('#btnSound').innerHTML = soundOn ? iconSoundOn : iconSoundOff;
+        if (soundOn) sndClick();
+        if (!soundOn && synth) synth.cancel();
+      };
+
+      $('#btnSound').innerHTML = soundOn ? iconSoundOn : iconSoundOff;
+      $('#btnSettings').innerHTML = iconSettings;
+      $('#btnSoundToggle').textContent = soundOn ? '🔊 Suara: ON' : '🔇 Suara: OFF';
       $('#menuBest').textContent = best.toLocaleString('id-ID');
 
       /* ===== logo warna-warni ===== */
