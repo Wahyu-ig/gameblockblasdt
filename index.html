@@ -1479,15 +1479,9 @@
         const k = lines.length;
 
         if (k === 0) {
-          // No clear, combo broken
-          if (comboTier > 0) {
-            comboTier = 0;
-            comboProgress = 0;
-            document.body.dataset.combo = "0";
-            $('#comboMeter').textContent = '';
-            clearTimeout(comboTimer);
-            $('#comboRing').style.animation = 'none';
-          }
+          // Jika tidak ada baris yang meledak, combo TIDAK langsung putus.
+          // Timer 6 detik dari ledakan sebelumnya akan terus berjalan.
+          // Jika timer habis, combo baru akan reset.
           done();
           return;
         }
@@ -1499,15 +1493,18 @@
         let oldTier = comboTier;
         if (comboTier === 0) {
           comboTier = 2; // First clear puts player in Tier 2
-          comboProgress = 0;
+          comboProgress = k; // Ledakan pertama langsung dihitung sebagai tahap
         } else {
-          comboProgress += k; // Tiap garis yang meledak menambah 1 tahap
-          while (comboProgress >= thresholds[comboTier] && comboTier < 5) {
-            comboProgress -= thresholds[comboTier];
-            comboTier++;
-          }
-          if (comboTier === 5) comboProgress = Math.min(comboProgress, thresholds[5]); // Cap display
+          comboProgress += k; // Tiap garis yang meledak menambah tahap
         }
+
+        // Cek apakah progres sudah mencapai batas untuk naik tier
+        while (comboProgress >= thresholds[comboTier] && comboTier < 5) {
+          comboProgress -= thresholds[comboTier];
+          comboTier++;
+        }
+        if (comboTier === 5) comboProgress = Math.min(comboProgress, thresholds[5]); // Cap display
+
         const tierUp = comboTier > oldTier;
 
         // Scoring
